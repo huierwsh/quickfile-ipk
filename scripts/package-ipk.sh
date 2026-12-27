@@ -2,7 +2,7 @@
 # 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 双菜单：文件管理 + 设置）
 set -euo pipefail
 VER="2.0.9"
-REL="8"
+REL="9"
 SIZE="$(stat -c%s src/target/x86_64-unknown-linux-musl/release/quickfile)"
 BIN="src/target/x86_64-unknown-linux-musl/release/quickfile"
 
