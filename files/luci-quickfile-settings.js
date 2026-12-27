@@ -7,6 +7,9 @@
 /* 默认端口：与 /etc/config/quickfile 的 port 保持一致 */
 const QF_PORT = '8080';
 
+/* 保存动作交给包内脚本执行：写 uci → commit → 重启服务 → 校验端口监听 */
+const HELPER = '/usr/libexec/quickfile-settings';
+
 return view.extend({
 	load: function () {
 		return uci.load('quickfile');
@@ -77,34 +80,27 @@ return view.extend({
 			return;
 		}
 
-		uci.set('quickfile', 'main', 'port', port);
-		uci.set('quickfile', 'main', 'dir', val('dir') || '/');
+		const args = [ port, val('dir') || '/', val('user'), val('pass'), val('iframe_url') ];
 
-		const user = val('user');
-		if (user !== '')
-			uci.set('quickfile', 'main', 'user', user);
-
-		const pass = val('pass');
-		if (pass !== '')
-			uci.set('quickfile', 'main', 'pass', pass);
-
-		const url = val('iframe_url');
-		if (url !== '')
-			uci.set('quickfile', 'main', 'iframe_url', url);
-		else
-			uci.unset('quickfile', 'main', 'iframe_url');
-
-		return uci.apply().then(function () {
-			return fs.exec('/etc/init.d/quickfile', [ 'restart' ]).then(function (res) {
-				if (res && res.code === 0)
-					return;
-				return fs.exec('/etc/init.d/quickfile', [ 'start' ]);
-			}).catch(function () {});
-		}).then(function () {
-			ui.addNotification(null, E('p', {}, [ _('已保存，quickfile 已重启。') ]), 'info');
-			window.setTimeout(function () {
-				window.location.reload();
-			}, 800);
+		return fs.exec(HELPER, args).then(function (res) {
+			if (res && res.code === 0) {
+				ui.addNotification(null, E('p', {}, [
+					_('已保存并应用，当前端口 ') + port
+				]), 'info');
+				window.setTimeout(function () {
+					window.location.reload();
+				}, 800);
+			}
+			else {
+				ui.addNotification(null, E('p', {}, [
+					_('保存失败：'),
+					(res && (res.stderr || res.stdout)) || (_('未知错误（退出码 ') + (res ? res.code : '?') + ')')
+				]), 'danger');
+			}
+		}).catch(function (err) {
+			ui.addNotification(null, E('p', {}, [
+				_('保存失败：') + (err && err.message ? err.message : String(err))
+			]), 'danger');
 		});
 	},
 
