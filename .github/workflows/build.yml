@@ -39,15 +39,19 @@ jobs:
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.9-r8
-          name: quickfile 2.0.9-r8 (x86_64, 双菜单入口)
+          tag_name: v2.0.9-r9
+          name: quickfile 2.0.9-r9 (x86_64, 双菜单入口)
           body: |
-            quickfile 2.0.9-r8，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
+            quickfile 2.0.9-r9，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
             适用 iStoreOS / OpenWrt 24.10（opkg）：
 
             ```sh
-            opkg install quickfile_2.0.9-r8_x86_64.ipk
+            opkg install quickfile_2.0.9-r9_x86_64.ipk
             ```
+
+            r9 变更：
+            - 移除 init 脚本里对 `-all`（2.0.9 无此参数）的调用，避免误开 `option all` 导致服务起不来
+            - 默认配置不再写 `option all`
 
             r8 变更：
             - 「Quick 文件管理」页去掉 LuCI 默认底部按钮（保存并应用 / 保存 / 重置）
