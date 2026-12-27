@@ -39,30 +39,28 @@ jobs:
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.9-r5
-          name: quickfile 2.0.9-r5 (x86_64, 含 LuCI 设置页)
+          tag_name: v2.0.9-r7
+          name: quickfile 2.0.9-r7 (x86_64, 双菜单入口)
           body: |
-            quickfile 2.0.9-r5，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
+            quickfile 2.0.9-r7，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
             适用 iStoreOS / OpenWrt 24.10（opkg）：
 
             ```sh
-            opkg install quickfile_2.0.9-r5_x86_64.ipk
+            opkg install quickfile_2.0.9-r7_x86_64.ipk
             ```
 
-            r5 变更：
-            - 修复打开设置页报 `TypeError: Cannot read properties of undefined (reading 'bind')`
-              （r4 误用了不存在的 map.saveApply）
-            - 「保存并应用」改为 save → uci apply → 重启 quickfile → 刷新页面
+            r7 变更：
+            - 菜单拆成两个：
+              - 「系统 → Quick 文件管理」：全屏 iframe，直接是文件管理器，无多余工具栏
+              - 「系统 → Quick 文件管理设置」：监听端口 / 根目录 / 账号 / 密码 / iframe 地址
+            - 设置页保存并应用后自动提交 uci、重启 quickfile 并提示结果
 
-            r4 变更：
-            - LuCI「系统 → Quick 文件管理」变成设置页：端口 / 根目录 / 用户名 / 密码 /
-              菜单 iframe 地址都能在网页里改
-            - iframe 地址留空 = `http://<当前hostname>:<端口>/`；反代场景直接填
-              `https://qf.example.com/`
-            - 自带 rpcd ACL，允许网页改配置并重启 quickfile
+            r6 / r5 变更：
+            - 修复设置页 `TypeError: ... reading 'bind'`，去掉对 map.saveApply 的依赖
 
-            r3 变更：
-            - iframe 地址改为 uci 可配 `quickfile.main.iframe_url`
+            r4 / r3 变更：
+            - iframe 地址改为 uci 可配 `quickfile.main.iframe_url`（留空回退
+              `http://<当前hostname>:<端口>/`），自带 rpcd ACL
             - postinst 用 `restart 2>/dev/null || start` 兜底，修 “Command failed: Not found”
 
             安装后：
