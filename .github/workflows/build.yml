@@ -39,15 +39,20 @@ jobs:
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.9-r9
-          name: quickfile 2.0.9-r9 (x86_64, 双菜单入口)
+          tag_name: v2.0.9-r10
+          name: quickfile 2.0.9-r10 (x86_64, 双菜单入口)
           body: |
-            quickfile 2.0.9-r9，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
+            quickfile 2.0.9-r10，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
             适用 iStoreOS / OpenWrt 24.10（opkg）：
 
             ```sh
-            opkg install quickfile_2.0.9-r9_x86_64.ipk
+            opkg install quickfile_2.0.9-r10_x86_64.ipk
             ```
+
+            r10 变更：
+            - 「保存并应用」改由包内脚本 `/usr/libexec/quickfile-settings` 执行
+              （uci set → commit → 重启服务 → 校验端口监听），不再依赖 ubus `uci apply`
+            - 保存失败会把脚本的 stderr 直接弹到页面上，方便定位
 
             r9 变更：
             - 移除 init 脚本里对 `-all`（2.0.9 无此参数）的调用，避免误开 `option all` 导致服务起不来
