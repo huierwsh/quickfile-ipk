@@ -13,7 +13,7 @@
 		"write": {
 			"uci": [ "quickfile" ],
 			"file": {
-				"/etc/quickfile.pass": [ "write" ],
+				"/usr/libexec/quickfile-settings": [ "exec" ],
 				"/etc/init.d/quickfile": [ "exec" ]
 			},
 			"ubus": {
