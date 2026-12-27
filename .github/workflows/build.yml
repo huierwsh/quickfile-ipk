@@ -23,6 +23,10 @@ jobs:
         with:
           targets: x86_64-unknown-linux-musl
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src -> target
+
       - name: 拉取上游源码
         run: bash scripts/fetch.sh
 
@@ -35,17 +39,23 @@ jobs:
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.9-r2
-          name: quickfile 2.0.9-r2 (x86_64, 含 LuCI 菜单)
+          tag_name: v2.0.9-r3
+          name: quickfile 2.0.9-r3 (x86_64, 含 LuCI 菜单)
           body: |
-            quickfile 2.0.9-r2，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
+            quickfile 2.0.9-r3，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
             适用 iStoreOS / OpenWrt 24.10（opkg）：
 
             ```sh
-            opkg install quickfile_2.0.9-r2_x86_64.ipk
+            opkg install quickfile_2.0.9-r3_x86_64.ipk --force-reinstall
             ```
+
+            r3 变更：
+            - iframe 地址改为 uci 可配：`uci set quickfile.main.iframe_url='https://qf.example.com/'`
+              （留空则回退 `http://<当前hostname>:8080/`）
+            - postinst 用 `restart 2>/dev/null || start` 兜底，修 “Command failed: Not found”
+            - 升级时自动补 `iframe_url` 空项
 
             安装后：
             - 服务独立监听 8080（`uci set quickfile.main.port` 可改），密码见 `/etc/quickfile.pass`
-            - LuCI 里自动出现「系统 → Quick 文件管理」入口（iframe 直连本机端口，不需要 nginx、不改动 uhttpd）
+            - LuCI 里自动出现「系统 → Quick 文件管理」入口（不需要 nginx、不改动 uhttpd）
           files: out/*.ipk
