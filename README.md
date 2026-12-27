@@ -95,7 +95,7 @@ https://qf.example.com/
 
 ## 六、「保存并应用」是怎么生效的（r10 起）
 
-LuCI 页面不会直接调 ubus 写配置，而是把五个值交给包内脚本：
+LuCI 页面不直接调 ubus 写配置，而是把五个值交给包内脚本：
 
 ```
 /usr/libexec/quickfile-settings <端口> <根目录> <用户名> <密码> <iframe地址>
@@ -111,6 +111,16 @@ LuCI 页面不会直接调 ubus 写配置，而是把五个值交给包内脚本
 
 退出码：`0` 成功；`2` 参数非法；`3` 写配置失败；`4` commit 失败；`6` 配置已写但端口没起来（看 `logread | grep quickfile`）。
 
+### 报「保存失败：没有权限」怎么办
+
+这是 rpcd 的 ACL 还没加载造成的：rpcd 只在**启动时**读 `/usr/share/rpcd/acl.d/`，新装或升级后没重载就会出现这个报错。
+
+```sh
+/etc/init.d/rpcd reload     # 24.10 的 rpcd 支持 reload（会重读 ACL）
+```
+
+重载后当前 LuCI 会话会失效，**重新登录 LuCI** 再点保存即可。r11 起 postinst 已自动做这一步。
+
 ---
 
 ## 七、升级
@@ -121,6 +131,7 @@ opkg install --force-reinstall /tmp/quickfile_2.0.9-rX_x86_64.ipk
 
 - `/etc/config/quickfile` 会保留（含端口、密码、外部地址）
 - 升级后浏览器 **Ctrl+F5** 强刷一次 LuCI，避免旧视图缓存
+- r11 起，升级会自动重载 rpcd，装完可能需重新登录 LuCI
 
 ---
 
@@ -170,3 +181,4 @@ GitHub Actions 手动触发（`Actions → build → Run workflow`，push main �
 | r8 | 两个视图都显式置空 `handleSave / handleSaveApply / handleReset`，去掉底部多余「保存」按钮，设置页只留自绘的「保存并应用」 |
 | r9 | 移除 init 里对 `-all`（2.0.9 不存在）的调用，默认配置不再写 `option all` |
 | r10 | 「保存并应用」改由 `/usr/libexec/quickfile-settings` 写入配置并重启服务，成功/失败都有明确提示；不再依赖 ubus `uci apply` |
+| r11 | postinst 自动 `/etc/init.d/rpcd reload`，让新装的 ACL 立即生效（修「保存失败：没有权限」）；设置页遇到权限错误时直接给出提示 |
