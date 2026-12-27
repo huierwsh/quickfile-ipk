@@ -1,0 +1,49 @@
+#!/bin/bash
+# 打成 OpenWrt 24.10 可用的 ipk
+set -euo pipefail
+VER="2.0.9"
+REL="1"
+SIZE="$(stat -c%s src/target/x86_64-unknown-linux-musl/release/quickfile)"
+BIN="src/target/x86_64-unknown-linux-musl/release/quickfile"
+
+WORK="$(mktemp -d)"
+mkdir -p "$WORK/data" "$WORK/control" out
+
+install -Dm755 "$BIN" "$WORK/data/usr/bin/quickfile"
+install -Dm755 files/quickfile.init "$WORK/data/etc/init.d/quickfile"
+install -Dm755 files/quickfile.uci-defaults "$WORK/data/etc/uci-defaults/90-quickfile"
+install -Dm644 files/quickfile.locations "$WORK/data/etc/nginx/conf.d/quickfile.locations"
+
+cat > "$WORK/control/control" <<EOF
+Package: quickfile
+Version: ${VER}-r${REL}
+Depends: libc
+Source: https://github.com/sbwml/luci-app-quickfile
+SourceName: quickfile
+License: Apache-2.0
+Section: net
+Architecture: x86_64
+Installed-Size: ${SIZE}
+Maintainer: huierwsh <built by GitHub Actions>
+Description:  Lightweight web file manager (Rust/Axum), standalone port mode.
+EOF
+
+cat > "$WORK/control/postinst" <<'EOF'
+#!/bin/sh
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+[ -x /etc/uci-defaults/90-quickfile ] && /etc/uci-defaults/90-quickfile
+rm -f /etc/uci-defaults/90-quickfile
+/etc/init.d/quickfile enable >/dev/null 2>&1
+/etc/init.d/quickfile restart >/dev/null 2>&1
+exit 0
+EOF
+chmod +x "$WORK/control/postinst"
+
+printf '2.0\n' > "$WORK/debian-binary"
+( cd "$WORK/data" && tar -czf "$WORK/data.tar.gz" . )
+( cd "$WORK/control" && tar -czf "$WORK/control.tar.gz" ./control ./postinst )
+
+( cd "$WORK" && tar -czf "$GITHUB_WORKSPACE/out/quickfile_${VER}-r${REL}_x86_64.ipk" ./debian-binary ./control.tar.gz ./data.tar.gz )
+
+ls -lh out/*
+sha256sum out/*.ipk
