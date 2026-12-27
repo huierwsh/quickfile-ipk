@@ -27,7 +27,7 @@
 下载 Release 里的 `quickfile_2.0.9-rX_x86_64.ipk`，上传到路由器后：
 
 ```sh
-opkg install /tmp/quickfile_2.0.9-r8_x86_64.ipk
+opkg install /tmp/quickfile_2.0.9-rX_x86_64.ipk
 /etc/init.d/quickfile enable
 /etc/init.d/quickfile start
 ```
@@ -58,7 +58,8 @@ opkg install /tmp/quickfile_2.0.9-r8_x86_64.ipk
 | `user` | `root` | 登录用户名 |
 | `pass` | 随机 | 登录密码，留空=无认证，**不要清空** |
 | `iframe_url` | 空 | 外网访问地址，填了之后 LuCI 菜单用它打开（见第五节） |
-| `all` | `0` | 兼容位，**2.0.9 不支持 `-all`，请保持 0** |
+
+> r9 起，包里已彻底移除 `all` 相关处理；旧配置里残留的 `option all` 会被忽略，不用手动清。
 
 改完配置后重启服务生效：
 
@@ -106,7 +107,7 @@ opkg install --force-reinstall /tmp/quickfile_2.0.9-rX_x86_64.ipk
 ## 七、不要做的事
 
 1. **不要装官方 `luci-app-quickfile`** —— 会拉 `luci-nginx`，把 80 端口从 uhttpd 换成 nginx
-2. **不要设 `option all '1'`** —— 那是 1.0.13 Go 版的参数，2.0.9 没有
+2. **不要指望 `option all` 起作用** —— 那是 1.0.13 Go 版的参数，2.0.9 没有；r9 起已从 init 脚本和默认配置删除
 3. **不要把 quickfile 部署到子路径** —— 前端绝对路径会 404
 4. **不要把 8080 直接暴露公网且密码为空**
 
@@ -129,7 +130,7 @@ opkg install --force-reinstall /tmp/quickfile_2.0.9-rX_x86_64.ipk
 
 ## 九、构建
 
-GitHub Actions 手动触发（`Actions → build → Run workflow`，push main 也会触发），tag 形如 `v2.0.9-r8`，产物 `quickfile_2.0.9-r8_x86_64.ipk` 自动发到 Release。
+GitHub Actions 手动触发（`Actions → build → Run workflow`，push main 也会触发），tag 形如 `v2.0.9-rX`，产物 `quickfile_2.0.9-rX_x86_64.ipk` 自动发到 Release。
 
 源码来源：`https://r2.cooluc.com/source/quickfile-src-2.0.9.tar.xz`（上游发布包），musl 静态编译后手工拼 ipk。
 
@@ -146,3 +147,4 @@ GitHub Actions 手动触发（`Actions → build → Run workflow`，push main �
 | r5 | 设置页改走 `handleSaveApply` 重写链路，本地桩测通过后才发版 |
 | r7 | 拆分双菜单：文件管理页只放 iframe，设置独立成页 |
 | r8 | 两个视图都显式置空 `handleSave / handleSaveApply / handleReset`，去掉底部多余「保存」按钮，设置页只留自绘的「保存并应用」 |
+| r9 | 移除 init 里对 `-all`（2.0.9 不存在）的调用，默认配置不再写 `option all`，避免误开导致服务起不来 |
