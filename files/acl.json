@@ -1,0 +1,24 @@
+{
+	"luci-app-quickfile": {
+		"description": "Quick 文件管理：读写配置、重启服务",
+		"read": {
+			"uci": [ "quickfile" ],
+			"file": {
+				"/etc/quickfile.pass": [ "read" ]
+			},
+			"ubus": {
+				"service": [ "list" ]
+			}
+		},
+		"write": {
+			"uci": [ "quickfile" ],
+			"file": {
+				"/etc/quickfile.pass": [ "write" ],
+				"/etc/init.d/quickfile": [ "exec" ]
+			},
+			"ubus": {
+				"service": [ "restart" ]
+			}
+		}
+	}
+}
