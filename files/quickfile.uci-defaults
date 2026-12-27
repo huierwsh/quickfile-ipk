@@ -11,7 +11,6 @@ config quickfile 'main'
 	option dir '/'
 	option user 'root'
 	option pass '$PASS'
-	option all '0'
 	option iframe_url ''
 EOF
 
