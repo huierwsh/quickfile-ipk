@@ -36,5 +36,10 @@ return view.extend({
 				'allowfullscreen': 'true'
 			})
 		]);
-	}
+	},
+
+	/* 纯展示页：去掉 LuCI 默认的「保存并应用 / 保存 / 重置」底部按钮 */
+	handleSave: null,
+	handleSaveApply: null,
+	handleReset: null
 });
