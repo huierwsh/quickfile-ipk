@@ -1,8 +1,8 @@
 #!/bin/bash
-# 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 菜单入口，iframe 地址可由 uci iframe_url 配置）
+# 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 设置页 + 菜单入口）
 set -euo pipefail
 VER="2.0.9"
-REL="3"
+REL="4"
 SIZE="$(stat -c%s src/target/x86_64-unknown-linux-musl/release/quickfile)"
 BIN="src/target/x86_64-unknown-linux-musl/release/quickfile"
 
@@ -13,9 +13,10 @@ install -Dm755 "$BIN" "$WORK/data/usr/bin/quickfile"
 install -Dm755 files/quickfile.init "$WORK/data/etc/init.d/quickfile"
 install -Dm755 files/quickfile.uci-defaults "$WORK/data/etc/uci-defaults/90-quickfile"
 install -Dm644 files/quickfile.locations "$WORK/data/etc/nginx/conf.d/quickfile.locations"
-# LuCI 入口（不改 uhttpd、不需要 nginx）
+# LuCI 设置页 + 菜单入口（不改 uhttpd、不需要 nginx）
 install -Dm644 files/luci-quickfile.js "$WORK/data/www/luci-static/resources/view/system/quickfile.js"
 install -Dm644 files/luci-app-quickfile.json "$WORK/data/usr/share/luci/menu.d/luci-app-quickfile.json"
+install -Dm644 files/acl.json "$WORK/data/usr/share/rpcd/acl.d/luci-app-quickfile.json"
 
 cat > "$WORK/control/control" <<EOF
 Package: quickfile
@@ -42,7 +43,7 @@ rm -f /etc/uci-defaults/90-quickfile
 # 给已存在的配置补一个 iframe_url 空项（升级场景）
 uci -q get quickfile.main.iframe_url >/dev/null 2>&1 || uci -q set quickfile.main.iframe_url='' 2>/dev/null
 uci -q commit quickfile 2>/dev/null
-# 让新菜单立刻出现
+# 让新页面/菜单立刻生效
 rm -f /tmp/luci-*cache*.json 2>/dev/null
 /etc/init.d/uhttpd restart >/dev/null 2>&1
 exit 0
