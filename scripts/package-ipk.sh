@@ -1,8 +1,8 @@
 #!/bin/bash
-# 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 菜单入口，方案 A：iframe 直连本机端口）
+# 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 菜单入口，iframe 地址可由 uci iframe_url 配置）
 set -euo pipefail
 VER="2.0.9"
-REL="2"
+REL="3"
 SIZE="$(stat -c%s src/target/x86_64-unknown-linux-musl/release/quickfile)"
 BIN="src/target/x86_64-unknown-linux-musl/release/quickfile"
 
@@ -37,7 +37,11 @@ cat > "$WORK/control/postinst" <<'EOF'
 [ -x /etc/uci-defaults/90-quickfile ] && /etc/uci-defaults/90-quickfile
 rm -f /etc/uci-defaults/90-quickfile
 /etc/init.d/quickfile enable >/dev/null 2>&1
-/etc/init.d/quickfile restart >/dev/null 2>&1
+# 服务未启动过时 restart 的 stop 阶段会返回 NotFound，兜底用 start
+/etc/init.d/quickfile restart >/dev/null 2>&1 || /etc/init.d/quickfile start >/dev/null 2>&1
+# 给已存在的配置补一个 iframe_url 空项（升级场景）
+uci -q get quickfile.main.iframe_url >/dev/null 2>&1 || uci -q set quickfile.main.iframe_url='' 2>/dev/null
+uci -q commit quickfile 2>/dev/null
 # 让新菜单立刻出现
 rm -f /tmp/luci-*cache*.json 2>/dev/null
 /etc/init.d/uhttpd restart >/dev/null 2>&1
