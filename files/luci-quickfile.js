@@ -1,6 +1,5 @@
 'use strict';
 'require view';
-'require form';
 'require fs';
 'require uci';
 'require ui';
@@ -13,9 +12,14 @@ return view.extend({
 		return uci.load('quickfile');
 	},
 
+	getOption: function (name, fallback) {
+		const v = uci.get('quickfile', 'main', name);
+		return (v == null || v === '') ? fallback : v;
+	},
+
 	iframeURL: function () {
 		let url = (uci.get('quickfile', 'main', 'iframe_url') || '').trim();
-		const port = (uci.get('quickfile', 'main', 'port') || QF_PORT).trim();
+		const port = this.getOption('port', QF_PORT).trim();
 
 		if (url === '')
 			url = 'http://' + window.location.hostname + ':' + port + '/';
@@ -26,82 +30,120 @@ return view.extend({
 	},
 
 	render: function () {
-		const m = new form.Map('quickfile', _('Quick 文件管理'),
-			_('文件服务独立监听一个端口。通过反代从外网访问时，请在“菜单 iframe 地址”里填该端口的公网地址（必须是 https，且证书覆盖该域名）。'));
+		const url = this.iframeURL();
 
-		const s = m.section(form.NamedSection, 'main', 'quickfile', _('服务设置'));
-		s.anonymous = true;
-
-		let o = s.option(form.Value, 'port', _('监听端口'));
-		o.datatype = 'port';
-		o.default = '8080';
-		o.rmempty = false;
-		o.placeholder = '8080';
-
-		o = s.option(form.Value, 'dir', _('根目录'));
-		o.default = '/';
-		o.rmempty = false;
-		o.placeholder = '/';
-
-		o = s.option(form.Value, 'user', _('登录用户名'));
-		o.placeholder = 'root';
-
-		o = s.option(form.Value, 'pass', _('登录密码'));
-		o.password = true;
-		o.placeholder = _('留空表示不修改');
-		o.validate = function () {
-			return true;
-		};
-		o.write = function (sid, val) {
-			if (val != null && val !== '')
-				uci.set('quickfile', sid, 'pass', val);
-		};
-
-		o = s.option(form.Value, 'iframe_url', _('菜单 iframe 地址'));
-		o.placeholder = 'https://qf.example.com/';
-		o.validate = function () {
-			return true;
-		};
-		o.description = _('留空 = http://当前主机:端口/。反代场景填子域名地址，例如 https://qf.example.com/');
-
-		/* 「保存并应用」：提交 uci → 重启 quickfile → 刷新页面 */
-		m.handleSaveApply = function (ev, mode) {
-			const saved = (this && typeof this.save === 'function') ? this.save() : Promise.resolve();
-
-			return saved.then(function () {
-				return uci.apply();
-			}).then(function () {
-				return fs.exec('/etc/init.d/quickfile', [ 'restart' ]).then(function (res) {
-					if (res && res.code === 0)
-						return;
-					return fs.exec('/etc/init.d/quickfile', [ 'start' ]);
-				}).catch(function () {});
-			}).then(function () {
-				window.location.reload();
-			});
-		};
-
-		return m.render().then(L.bind(function (node) {
-			const url = this.iframeURL();
-
-			node.appendChild(E('div', { 'class': 'cbi-section' }, [
-				E('h3', {}, [ _('预览') ]),
-				E('p', { 'class': 'cbi-section-descr' }, [
-					_('当前 iframe 地址：'),
-					E('code', {}, [ url ])
-				]),
-				E('div', {
-					'style': 'width:100%;max-width:1600px;height:calc(100vh - 260px);min-height:600px;overflow:hidden;border-radius:10px;'
-				}, [
-					E('iframe', {
-						'src': url,
-						'style': 'width:100%;height:100%;border:none;border-radius:10px;'
-					})
+		return E('div', {}, [
+			E('div', {
+				'style': 'display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;'
+			}, [
+				E('button', {
+					'class': 'btn cbi-button cbi-button-action',
+					'style': 'min-width:72px;',
+					'click': ui.createHandlerFn(this, 'openSettings')
+				}, [ _('设置') ]),
+				E('span', { 'style': 'font-size:12px;opacity:.65;word-break:break-all;' }, [
+					_('当前地址：'), url
 				])
-			]));
+			]),
+			E('div', {
+				'style': 'width:100%;max-width:1600px;height:calc(100vh - 170px);min-height:600px;overflow:hidden;border-radius:10px;'
+			}, [
+				E('iframe', {
+					'src': url,
+					'style': 'width:100%;height:100%;border:none;border-radius:10px;'
+				})
+			])
+		]);
+	},
 
-			return node;
-		}, this));
+	openSettings: function () {
+		const self = this;
+
+		const field = function (id, title, value, opts) {
+			opts = opts || {};
+
+			return E('div', { 'class': 'cbi-value' }, [
+				E('label', { 'class': 'cbi-value-title', 'for': 'qf-' + id }, [ title ]),
+				E('div', { 'class': 'cbi-value-field' }, [
+					E('input', {
+						'id': 'qf-' + id,
+						'type': opts.password ? 'password' : 'text',
+						'class': 'cbi-input-text',
+						'value': opts.password ? '' : (value || ''),
+						'placeholder': opts.placeholder || ''
+					}),
+					opts.descr ? E('div', { 'class': 'cbi-value-description' }, [ opts.descr ]) : ''
+				])
+			]);
+		};
+
+		ui.showModal(_('Quick 文件管理 · 设置'), [
+			field('port', _('监听端口'), this.getOption('port', QF_PORT), { placeholder: '8080' }),
+			field('dir', _('根目录'), this.getOption('dir', '/'), { placeholder: '/' }),
+			field('user', _('登录用户名'), this.getOption('user', 'root'), { placeholder: 'root' }),
+			field('pass', _('登录密码'), '', { password: true, placeholder: _('留空表示不修改') }),
+			field('iframe_url', _('菜单 iframe 地址'), this.getOption('iframe_url', ''), {
+				placeholder: 'https://qf.example.com/',
+				descr: _('留空 = http://当前主机:端口/。反代场景填子域名地址，必须 https 且证书覆盖该域名。')
+			}),
+			E('div', { 'class': 'right' }, [
+				E('button', {
+					'class': 'btn cbi-button cbi-button-save',
+					'click': ui.createHandlerFn(self, 'handleSaveSettings')
+				}, [ _('保存并应用') ]),
+				' ',
+				E('button', {
+					'class': 'btn',
+					'click': ui.hideModal
+				}, [ _('取消') ])
+			])
+		]);
+	},
+
+	handleSaveSettings: function (ev) {
+		if (ev && ev.preventDefault)
+			ev.preventDefault();
+
+		const val = function (id) {
+			const el = document.getElementById('qf-' + id);
+			return el ? String(el.value).trim() : '';
+		};
+
+		const port = val('port') || QF_PORT;
+
+		if (!/^[0-9]+$/.test(port) || +port < 1 || +port > 65535) {
+			ui.addNotification(null, E('p', {}, [ _('端口不合法，请填 1-65535') ]), 'danger');
+			return;
+		}
+
+		uci.set('quickfile', 'main', 'port', port);
+		uci.set('quickfile', 'main', 'dir', val('dir') || '/');
+
+		const user = val('user');
+		if (user !== '')
+			uci.set('quickfile', 'main', 'user', user);
+
+		const pass = val('pass');
+		if (pass !== '')
+			uci.set('quickfile', 'main', 'pass', pass);
+
+		const url = val('iframe_url');
+		if (url !== '')
+			uci.set('quickfile', 'main', 'iframe_url', url);
+		else
+			uci.unset('quickfile', 'main', 'iframe_url');
+
+		ui.hideModal();
+
+		return uci.apply().then(function () {
+			return fs.exec('/etc/init.d/quickfile', [ 'restart' ]).then(function (res) {
+				if (res && res.code === 0)
+					return;
+				return fs.exec('/etc/init.d/quickfile', [ 'start' ]);
+			}).catch(function () {});
+		}).then(function () {
+			window.location.reload();
+		});
 	},
 
 	handleReset: null
