@@ -98,9 +98,12 @@ return view.extend({
 				]), 'danger');
 			}
 		}).catch(function (err) {
-			ui.addNotification(null, E('p', {}, [
-				_('保存失败：') + (err && err.message ? err.message : String(err))
-			]), 'danger');
+			const msg = (err && err.message) ? err.message : String(err);
+			const hint = /权限|denied|EACCES/i.test(msg)
+				? _('（提示：rpcd 尚未加载新 ACL，执行 /etc/init.d/rpcd reload 后重新登录 LuCI 再试）')
+				: '';
+
+			ui.addNotification(null, E('p', {}, [ _('保存失败：') + msg, hint ]), 'danger');
 		});
 	},
 
