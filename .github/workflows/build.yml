@@ -1,0 +1,49 @@
+name: build-quickfile-ipk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 musl 工具链
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq musl-tools pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+
+      - name: 拉取上游源码
+        run: bash scripts/fetch.sh
+
+      - name: 编译（musl 静态）
+        run: bash scripts/build.sh
+
+      - name: 打包 ipk
+        run: bash scripts/package-ipk.sh
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.9-r1
+          name: quickfile 2.0.9-r1 (x86_64)
+          body: |
+            quickfile 2.0.9-r1（Rust 版），x86_64 musl 静态编译，依赖仅 libc。
+            适用 iStoreOS / OpenWrt 24.10（opkg）：
+
+            ```sh
+            opkg install quickfile_2.0.9-r1_x86_64.ipk
+            ```
+
+            独立端口模式，默认 8080，安装后密码见 /etc/quickfile.pass。
+          files: out/*.ipk
