@@ -1,8 +1,8 @@
 #!/bin/bash
-# 打成 OpenWrt 24.10 可用的 ipk
+# 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 菜单入口，方案 A：iframe 直连本机端口）
 set -euo pipefail
 VER="2.0.9"
-REL="1"
+REL="2"
 SIZE="$(stat -c%s src/target/x86_64-unknown-linux-musl/release/quickfile)"
 BIN="src/target/x86_64-unknown-linux-musl/release/quickfile"
 
@@ -13,6 +13,9 @@ install -Dm755 "$BIN" "$WORK/data/usr/bin/quickfile"
 install -Dm755 files/quickfile.init "$WORK/data/etc/init.d/quickfile"
 install -Dm755 files/quickfile.uci-defaults "$WORK/data/etc/uci-defaults/90-quickfile"
 install -Dm644 files/quickfile.locations "$WORK/data/etc/nginx/conf.d/quickfile.locations"
+# LuCI 入口（不改 uhttpd、不需要 nginx）
+install -Dm644 files/luci-quickfile.js "$WORK/data/www/luci-static/resources/view/system/quickfile.js"
+install -Dm644 files/luci-app-quickfile.json "$WORK/data/usr/share/luci/menu.d/luci-app-quickfile.json"
 
 cat > "$WORK/control/control" <<EOF
 Package: quickfile
@@ -25,7 +28,7 @@ Section: net
 Architecture: x86_64
 Installed-Size: ${SIZE}
 Maintainer: huierwsh <built by GitHub Actions>
-Description:  Lightweight web file manager (Rust/Axum), standalone port mode.
+Description:  Lightweight web file manager (Rust/Axum), standalone port mode with LuCI menu entry.
 EOF
 
 cat > "$WORK/control/postinst" <<'EOF'
@@ -35,6 +38,9 @@ cat > "$WORK/control/postinst" <<'EOF'
 rm -f /etc/uci-defaults/90-quickfile
 /etc/init.d/quickfile enable >/dev/null 2>&1
 /etc/init.d/quickfile restart >/dev/null 2>&1
+# 让新菜单立刻出现
+rm -f /tmp/luci-*cache*.json 2>/dev/null
+/etc/init.d/uhttpd restart >/dev/null 2>&1
 exit 0
 EOF
 chmod +x "$WORK/control/postinst"
