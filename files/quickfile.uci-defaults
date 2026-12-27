@@ -12,6 +12,7 @@ config quickfile 'main'
 	option user 'root'
 	option pass '$PASS'
 	option all '0'
+	option iframe_url ''
 EOF
 
 echo "$PASS" > /etc/quickfile.pass
