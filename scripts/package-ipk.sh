@@ -2,7 +2,7 @@
 # 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 双菜单：文件管理 + 设置）
 set -euo pipefail
 VER="2.0.9"
-REL="9"
+REL="10"
 SIZE="$(stat -c%s src/target/x86_64-unknown-linux-musl/release/quickfile)"
 BIN="src/target/x86_64-unknown-linux-musl/release/quickfile"
 
@@ -12,6 +12,7 @@ mkdir -p "$WORK/data" "$WORK/control" out
 install -Dm755 "$BIN" "$WORK/data/usr/bin/quickfile"
 install -Dm755 files/quickfile.init "$WORK/data/etc/init.d/quickfile"
 install -Dm755 files/quickfile.uci-defaults "$WORK/data/etc/uci-defaults/90-quickfile"
+install -Dm755 files/quickfile-settings.sh "$WORK/data/usr/libexec/quickfile-settings"
 install -Dm644 files/quickfile.locations "$WORK/data/etc/nginx/conf.d/quickfile.locations"
 # LuCI 双菜单（不改 uhttpd、不需要 nginx）
 install -Dm644 files/luci-quickfile.js "$WORK/data/www/luci-static/resources/view/system/quickfile.js"
