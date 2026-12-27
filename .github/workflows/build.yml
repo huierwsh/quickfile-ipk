@@ -39,23 +39,28 @@ jobs:
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.9-r3
-          name: quickfile 2.0.9-r3 (x86_64, 含 LuCI 菜单)
+          tag_name: v2.0.9-r4
+          name: quickfile 2.0.9-r4 (x86_64, 含 LuCI 设置页)
           body: |
-            quickfile 2.0.9-r3，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
+            quickfile 2.0.9-r4，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
             适用 iStoreOS / OpenWrt 24.10（opkg）：
 
             ```sh
-            opkg install quickfile_2.0.9-r3_x86_64.ipk --force-reinstall
+            opkg install quickfile_2.0.9-r4_x86_64.ipk
             ```
 
+            r4 变更：
+            - LuCI「系统 → Quick 文件管理」变成设置页：监听端口 / 根目录 / 用户名 / 密码 /
+              菜单 iframe 地址都能在网页里改，保存并应用后自动重启服务
+            - iframe 地址留空 = `http://<当前hostname>:<端口>/`；反代场景直接填
+              `https://qf.example.com/`
+            - 自带 rpcd ACL，允许网页改配置并重启 quickfile
+
             r3 变更：
-            - iframe 地址改为 uci 可配：`uci set quickfile.main.iframe_url='https://qf.example.com/'`
-              （留空则回退 `http://<当前hostname>:8080/`）
+            - iframe 地址改为 uci 可配 `quickfile.main.iframe_url`
             - postinst 用 `restart 2>/dev/null || start` 兜底，修 “Command failed: Not found”
-            - 升级时自动补 `iframe_url` 空项
 
             安装后：
-            - 服务独立监听 8080（`uci set quickfile.main.port` 可改），密码见 `/etc/quickfile.pass`
-            - LuCI 里自动出现「系统 → Quick 文件管理」入口（不需要 nginx、不改动 uhttpd）
+            - 服务独立监听 8080（设置页可改），密码见设置页或 `/etc/quickfile.pass`
+            - 不需要 nginx、不改动 uhttpd
           files: out/*.ipk
