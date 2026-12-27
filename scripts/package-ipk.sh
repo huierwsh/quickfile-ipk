@@ -2,7 +2,7 @@
 # 打成 OpenWrt 24.10 可用的 ipk（含 LuCI 双菜单：文件管理 + 设置）
 set -euo pipefail
 VER="2.0.9"
-REL="10"
+REL="11"
 SIZE="$(stat -c%s src/target/x86_64-unknown-linux-musl/release/quickfile)"
 BIN="src/target/x86_64-unknown-linux-musl/release/quickfile"
 
@@ -48,6 +48,8 @@ uci -q commit quickfile 2>/dev/null
 # 让新页面/菜单立刻生效
 rm -f /tmp/luci-*cache*.json 2>/dev/null
 /etc/init.d/uhttpd restart >/dev/null 2>&1
+# 新装的 ACL 需要 rpcd 重新加载才生效（rpcd 只在启动时读 acl.d）
+/etc/init.d/rpcd reload >/dev/null 2>&1 || /etc/init.d/rpcd restart >/dev/null 2>&1
 exit 0
 EOF
 chmod +x "$WORK/control/postinst"
