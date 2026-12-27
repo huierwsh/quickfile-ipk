@@ -35,15 +35,17 @@ jobs:
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.9-r1
-          name: quickfile 2.0.9-r1 (x86_64)
+          tag_name: v2.0.9-r2
+          name: quickfile 2.0.9-r2 (x86_64, 含 LuCI 菜单)
           body: |
-            quickfile 2.0.9-r1（Rust 版），x86_64 musl 静态编译，依赖仅 libc。
+            quickfile 2.0.9-r2，Rust 版，x86_64 musl 静态编译（依赖仅 libc）。
             适用 iStoreOS / OpenWrt 24.10（opkg）：
 
             ```sh
-            opkg install quickfile_2.0.9-r1_x86_64.ipk
+            opkg install quickfile_2.0.9-r2_x86_64.ipk
             ```
 
-            独立端口模式，默认 8080，安装后密码见 /etc/quickfile.pass。
+            安装后：
+            - 服务独立监听 8080（`uci set quickfile.main.port` 可改），密码见 `/etc/quickfile.pass`
+            - LuCI 里自动出现「系统 → Quick 文件管理」入口（iframe 直连本机端口，不需要 nginx、不改动 uhttpd）
           files: out/*.ipk
