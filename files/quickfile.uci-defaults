@@ -1,0 +1,19 @@
+#!/bin/sh
+# 首次安装生成配置（随机密码，写到 /etc/quickfile.pass）
+[ -f /etc/config/quickfile ] && exit 0
+
+PASS=$(head -c 32 /dev/urandom | md5sum | cut -c1-10)
+
+cat > /etc/config/quickfile <<EOF
+config quickfile 'main'
+	option enabled '1'
+	option port '8080'
+	option dir '/'
+	option user 'root'
+	option pass '$PASS'
+	option all '0'
+EOF
+
+echo "$PASS" > /etc/quickfile.pass
+chmod 600 /etc/quickfile.pass
+exit 0
