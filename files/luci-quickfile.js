@@ -64,9 +64,13 @@ return view.extend({
 		};
 		o.description = _('留空 = http://当前主机:端口/。反代场景填子域名地址，例如 https://qf.example.com/');
 
-		const origApply = m.saveApply.bind(m);
-		m.saveApply = function () {
-			return origApply().then(function () {
+		/* 「保存并应用」：提交 uci → 重启 quickfile → 刷新页面 */
+		m.handleSaveApply = function (ev, mode) {
+			const saved = (this && typeof this.save === 'function') ? this.save() : Promise.resolve();
+
+			return saved.then(function () {
+				return uci.apply();
+			}).then(function () {
 				return fs.exec('/etc/init.d/quickfile', [ 'restart' ]).then(function (res) {
 					if (res && res.code === 0)
 						return;
