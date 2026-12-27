@@ -108,5 +108,8 @@ return view.extend({
 		});
 	},
 
+	/* 去掉 LuCI 默认底部按钮，只保留页面里自己的「保存并应用」 */
+	handleSave: null,
+	handleSaveApply: null,
 	handleReset: null
 });
